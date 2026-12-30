@@ -1,0 +1,25 @@
+# iptv-hub 直播上游源清单 —— 直接编辑本文件即可增删源，推送 GitHub 后 Actions 会自动重跑
+#
+# 写法：一行一个源，只有 URL 是必填项，其余选项可省略、顺序随意
+#   name=名称      日志与统计里显示的名字（默认从 URL 推导）
+#   weight=权重    越大越优先，默认 5；同频道候选按权重取前 max_candidates_per_channel 条再测速
+#   ipv6           该源全部是 IPv6 线路，结果分流到 ipv6.m3u，不混进主列表
+#   format=txt     源是 DIYP/百川 txt 格式（默认自动识别 m3u / txt）
+#   ua=...         拉取与探测时使用的 User-Agent
+#   encoding=gbk   源是 GBK 编码（默认自动识别 UTF-8 / GBK）
+#   disabled       暂时停用该源（保留这一行方便恢复）
+#
+# 增：新起一行写 URL 即可。删：整行删除。临时停用：行首加 # 或行尾加 disabled。
+# 示例：https://example.com/live.m3u weight=6 name=example
+# 示例：https://example.com/tv.txt format=txt encoding=gbk ipv6 weight=4
+
+https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_all_status.m3u8 name=best-fan weight=9
+https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u name=suxuang weight=8
+https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u name=vbskycn weight=8
+https://live.fanmingming.com/tv/m3u/ipv4.m3u name=fanmingming-ipv4 weight=8
+https://live.fanmingming.com/tv/m3u/ipv6.m3u name=fanmingming-ipv6 weight=8 ipv6
+https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u name=aptv weight=7
+https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u name=iptv-org weight=7
+https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u name=yang-1989 weight=7
+https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u name=guovin weight=5
+https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u name=yuechan weight=3

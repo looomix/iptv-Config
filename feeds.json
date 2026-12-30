@@ -8,17 +8,5 @@
     "probe_read_kb": 48,
     "epg_days": 2,
     "state_ttl_hours": 72
-  },
-  "feeds": [
-    { "name": "best-fan", "url": "https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_all_status.m3u8", "weight": 9, "enabled": true, "format": "m3u" },
-    { "name": "suxuang", "url": "https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u", "weight": 8, "enabled": true, "format": "m3u" },
-    { "name": "vbskycn", "url": "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u", "weight": 8, "enabled": true, "format": "m3u" },
-    { "name": "fanmingming-ipv4", "url": "https://live.fanmingming.com/tv/m3u/ipv4.m3u", "weight": 8, "enabled": true, "format": "m3u" },
-    { "name": "fanmingming-ipv6", "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u", "weight": 8, "enabled": true, "format": "m3u", "ipv6": true },
-    { "name": "aptv", "url": "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u", "weight": 7, "enabled": true, "format": "m3u" },
-    { "name": "iptv-org", "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u", "weight": 7, "enabled": true, "format": "m3u" },
-    { "name": "yang-1989", "url": "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u", "weight": 7, "enabled": true, "format": "m3u" },
-    { "name": "guovin", "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u", "weight": 5, "enabled": true, "format": "m3u" },
-    { "name": "yuechan", "url": "https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u", "weight": 3, "enabled": true, "format": "m3u" }
-  ]
+  }
 }
