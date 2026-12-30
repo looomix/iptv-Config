@@ -2,7 +2,7 @@
   "sources": [
     { "name": "51zmt", "url": "http://epg.51zmt.top:8000/e.xml", "priority": 10, "enabled": true, "timeout_sec": 90, "max_mb": 10 },
     { "name": "112114", "url": "https://epg.112114.xyz/pp.xml", "priority": 8, "enabled": true, "timeout_sec": 60, "max_mb": 10 },
-    { "name": "fanmingming-epg", "url": "https://live.fanmingming.com/e.xml", "priority": 8, "enabled": true, "timeout_sec": 60, "max_mb": 10 },
+    { "name": "fanmingming-epg", "url": "https://live.fanmingming.cn/e.xml", "priority": 8, "enabled": true, "timeout_sec": 60, "max_mb": 10 },
     { "name": "epg.pw", "url": "https://epg.pw/xmltv/epg_CN.xml", "priority": 5, "enabled": true, "timeout_sec": 120, "max_mb": 32 }
   ]
 }
