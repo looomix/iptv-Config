@@ -1,0 +1,66 @@
+# 使用说明
+
+## 工作原理
+
+```
+feeds.json ──► 采集 M3U/TXT ──► 频道名归一(channels.json) ──► 去重 ──► 候选筛选
+                                                                      │
+epg.json  ──► 并行拉取 XMLTV ──► 按 display-name 映射到自有频道 ID ──► 裁剪/合并
+                                                                      │
+out/live.m3u · live-lite.m3u · live.txt · ipv6.m3u · epg.xml.gz · stats.json · unmatched.json · probe.json · state.json
+```
+
+- **频道 ID 由自己定义**（`channels.json` 的 `id`）：M3U 的 `tvg-id` 与 EPG 的 `<channel id>` 使用同一个值，全程一致，不沿用上游混乱的 ID 体系。
+- **稳定性记忆**：`state.json` 记录每条 URL 连续探测通过次数，排序时加权，避免每次刷新后线路大洗牌；超过 `state_ttl_hours` 未通过的记录自动清理。
+- **IPv6 分流**：IPv6 线路单独输出到 `ipv6.m3u`，不混进主列表（原因：移动 IPv6 源在非移动网络下大多不可用）。
+- **EPG 裁剪**：只保留 `epg_days`（默认 2）天、只看自有频道，51zmt 原始 970KB → 输出约 80–120KB（gz）。
+
+## 本地运行
+
+需要 Go 1.22+；只有 `golang.org/x/text`（用于 GBK 解码）一个依赖，首次构建会自动经 `GOPROXY` 拉取，之后可离线。
+
+```bash
+go test ./...
+go build -o iptv-hub .
+./iptv-hub -config . -out out          # 完整流程，约 1 分钟
+./iptv-hub -config . -out out -no-epg  # 只跑直播源
+./iptv-hub -config . -out out -no-probe # 不探测，仅按来源权重排序（秒出）
+```
+
+常用参数：`-config` 配置目录、`-out` 输出目录、`-no-probe`、`-no-epg`。
+
+## 推送 GitHub 后
+
+1. 新建仓库（建议公开，Actions 免费额度够用），提交本目录全部文件（`out/` 已忽略，不必提交）。
+2. `feeds.json` 的 `settings.epg_url` 与 `README.md` 中的链接已指向本仓库（`looomix/iptv-Config`），换仓库或用户名时全局替换即可。
+3. 仓库 Settings → Actions → General → Workflow permissions 选 **Read and write permissions**（工作流需要向 `output` 分支 push）。
+4. 手动跑一次 Actions（Actions → update → Run workflow），完成后 `output` 分支即出现生成结果。
+5. 播放器中填入 README 里的链接即可；`live.m3u` 头部已带 `x-tvg-url`/`url-tvg`，支持自动识别节目单的播放器会自动加载 EPG。
+
+## 目录
+
+| 文件 | 作用 |
+| --- | --- |
+| `feeds.json` | 直播上游清单（`weight` 权重、`enabled` 开关、`ipv6` 标记、`format` m3u/txt、`ua`、`encoding`）+ `settings` 全局参数 |
+| `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字） |
+| `epg.json` | EPG 上游（`priority` 越大越优先，高优先级填补、低优先级补缺） |
+| `blacklist.txt` | 关键词黑名单，命中频道名或分组即丢弃 |
+| `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 探测 / EPG / 输出 |
+| `*_test.go` | 单测：频道名归一、别名冲突、M3U/TXT 解析、GBK 解码、XMLTV 解析与合并 |
+| `.github/workflows/update.yml` | 定时任务：构建 → 运行 → 推送 `output` 分支 |
+
+## 扩展频道
+
+1. 打开 `out/unmatched.json`，按出现次数排序查看没有被归一的上游频道名（里面有 1000+ 个地方台/轮播台/电影台）。
+2. 只挑想要的：在 `channels.json` 的 `channels` 里加一条，`aliases` 填上游里见到的写法。
+3. 同名变体不用手填：归一化会自动处理大小写、全角、繁简、括号注释（`(1080p)`、`「移动」`）、`HD/FHD/4K/超清/高清/备用/线路N` 等后缀，以及 `CCTV-1/CCTV1/央视一套/中央1台` 这类写法。
+4. `epg_name` 用于 EPG 里的叫法和展示名不一致的情况（例如频道展示名 `广东珠江`，EPG 里叫 `珠江`，填 `epg_name: "珠江"` 即可对上）。
+
+改完重跑单测：`go test ./...`（`TestNoAliasCollision` 会拦住别名冲突）。
+
+## 排错
+
+- **某上游总是失败**：看 `stats.json` 的 `feeds[].error`；503/超时通常是上游暂时不可用或对海外/国内单边网络限制，直接 `enabled: false` 或等下次运行。
+- **某频道没有线路**：看 `probe.json` 里该频道的每条候选和 `error`（`http 503` 死源、`segment: http 404` 播放列表在但分片没了、`segment is not media` 返回的是网页/广告）。
+- **频道没有 EPG**：确认 `stats.json` 的 `epg` 源是否成功、`out/unmatched.json` 无关（EPG 未匹配不会进 unmatched）；用 `epg_name` 补映射后重跑。
+- **播放器里 EPG 不显示**：确认播放器填写了 `epg.xml.gz` 的完整地址（raw 或代理），且 `live.m3u` 的 `tvg-id` 与 EPG `<channel id>` 一致（本工具保证一致）。
