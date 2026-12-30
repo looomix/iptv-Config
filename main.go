@@ -15,6 +15,13 @@ import (
 	"time"
 )
 
+func feedSourceName(dir string) string {
+	if _, err := os.Stat(filepath.Join(dir, "feeds.txt")); err == nil {
+		return "feeds.txt"
+	}
+	return "feeds.json"
+}
+
 type feedResult struct {
 	feed    Feed
 	entries []RawEntry
@@ -70,6 +77,10 @@ func main() {
 	if err := loadJSON(filepath.Join(*cfgDir, "feeds.json"), &fc); err != nil {
 		log.Fatalf("load feeds.json: %v", err)
 	}
+	if err := loadFeeds(*cfgDir, &fc); err != nil {
+		log.Fatalf("load feeds.txt: %v", err)
+	}
+	log.Printf("loaded %d upstream feeds from %s", len(fc.Feeds), feedSourceName(*cfgDir))
 	fc.Settings = fc.Settings.withDefaults()
 	var cc ChannelsConfig
 	if err := loadJSON(filepath.Join(*cfgDir, "channels.json"), &cc); err != nil {

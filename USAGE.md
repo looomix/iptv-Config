@@ -3,7 +3,7 @@
 ## 工作原理
 
 ```
-feeds.json ──► 采集 M3U/TXT ──► 频道名归一(channels.json) ──► 去重 ──► 候选筛选
+feeds.txt ──► 采集 M3U/TXT ──► 频道名归一(channels.json) ──► 去重 ──► 候选筛选
                                                                       │
 epg.json  ──► 并行拉取 XMLTV ──► 按 display-name 映射到自有频道 ID ──► 裁剪/合并
                                                                       │
@@ -41,13 +41,33 @@ go build -o iptv-hub .
 
 | 文件 | 作用 |
 | --- | --- |
-| `feeds.json` | 直播上游清单（`weight` 权重、`enabled` 开关、`ipv6` 标记、`format` m3u/txt、`ua`、`encoding`）+ `settings` 全局参数 |
+| `feeds.txt` | 直播上游清单：一行一个源，直接增删行即可增删源；选项 `name=`、`weight=`、`ipv6`、`format=txt`、`ua=`、`encoding=gbk`、`disabled` 都可省略（只有 URL 必填，权重默认 5） |
+| `feeds.json` | 只放 `settings` 全局参数（每频道线路数、并发、超时、EPG 天数等） |
 | `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字） |
 | `epg.json` | EPG 上游（`priority` 越大越优先，高优先级填补、低优先级补缺） |
 | `blacklist.txt` | 关键词黑名单，命中频道名或分组即丢弃 |
 | `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 探测 / EPG / 输出 |
-| `*_test.go` | 单测：频道名归一、别名冲突、M3U/TXT 解析、GBK 解码、XMLTV 解析与合并 |
+| `*_test.go` | 单测：频道名归一、别名冲突、M3U/TXT 解析、GBK 解码、XMLTV 解析与合并、feeds.txt 解析 |
 | `.github/workflows/update.yml` | 定时任务：构建 → 运行 → 推送 `output` 分支 |
+
+## 增删上游源（feeds.txt）
+
+打开 `feeds.txt`，一行一个源：
+
+```
+# 只写 URL 就行，权重默认 5
+https://example.com/live.m3u
+# 可选选项，顺序随意
+https://example.com/best.m3u8 name=best-fan weight=9
+https://example.com/txt-source.txt name=some-txt format=txt encoding=gbk
+https://example.com/v6.m3u name=some-v6 weight=8 ipv6
+```
+
+- **增加**：新起一行写 URL（建议补上 `name=` 方便看日志和 `stats.json`）。
+- **删除**：整行删掉。**临时停用**：行首加 `#`，或行尾加 `disabled`。
+- `weight` 越大越优先：同频道候选先按权重取前 `max_candidates_per_channel` 条，再测速排序。
+- 标 `ipv6` 的源全部线路进 `ipv6.m3u`，不混进主列表。
+- 推送后 Actions 自动重跑；本机验证：`go test ./... && go build -o iptv-hub . && ./iptv-hub -config . -out out -no-epg -no-probe`（几秒出结果，日志首行会打印 `loaded N upstream feeds from feeds.txt`）。
 
 ## 扩展频道
 
