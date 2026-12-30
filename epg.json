@@ -1,8 +1,10 @@
 {
   "sources": [
     { "name": "51zmt", "url": "http://epg.51zmt.top:8000/e.xml", "priority": 10, "enabled": true, "timeout_sec": 90, "max_mb": 10 },
-    { "name": "112114", "url": "https://epg.112114.xyz/pp.xml", "priority": 8, "enabled": true, "timeout_sec": 60, "max_mb": 10 },
-    { "name": "fanmingming-epg", "url": "https://live.fanmingming.cn/e.xml", "priority": 8, "enabled": true, "timeout_sec": 60, "max_mb": 10 },
-    { "name": "epg.pw", "url": "https://epg.pw/xmltv/epg_CN.xml", "priority": 5, "enabled": true, "timeout_sec": 120, "max_mb": 32 }
+    { "name": "epg.pw", "url": "https://epg.pw/xmltv/epg_CN.xml.gz", "priority": 9, "enabled": true, "timeout_sec": 120, "max_mb": 32 },
+    { "name": "erw", "url": "https://gitee.com/taksssss/tv/raw/main/epg/erw.xml.gz", "priority": 8, "enabled": true, "timeout_sec": 120, "max_mb": 16 },
+    { "name": "laobaiepg", "url": "https://laobaiepg.laobaitv.net/guide.xml.gz", "priority": 7, "enabled": true, "timeout_sec": 90, "max_mb": 16 },
+    { "name": "112114-gitee", "url": "https://gitee.com/taksssss/tv/raw/main/epg/112114.xml.gz", "priority": 6, "enabled": true, "timeout_sec": 90, "max_mb": 16 },
+    { "name": "fanmingming-epg", "url": "https://live.fanmingming.cn/e.xml", "priority": 5, "enabled": true, "timeout_sec": 60, "max_mb": 10 }
   ]
 }

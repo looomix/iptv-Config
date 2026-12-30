@@ -12,14 +12,56 @@
 # 增：新起一行写 URL 即可。删：整行删除。临时停用：行首加 # 或行尾加 disabled。
 # 示例：https://example.com/live.m3u weight=6 name=example
 # 示例：https://example.com/tv.txt format=txt encoding=gbk ipv6 weight=4
+#
+# ==================== 每日更新 · 长期维护 · 中国大陆为主（20 条） ====================
 
-https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_all_status.m3u8 name=best-fan weight=9
-https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u name=suxuang weight=8
-https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u name=vbskycn weight=8
-https://live.fanmingming.com/tv/m3u/ipv4.m3u name=fanmingming-ipv4 weight=8
+# 29.3k star，2022-11 起每天更新，IPv4 / IPv6 两条（站点有防海外访问，GitHub Actions 出口偶发 503，失败会自动跳过）
+https://live.fanmingming.com/tv/m3u/ipv4.m3u name=fanmingming-ipv4 weight=9
 https://live.fanmingming.com/tv/m3u/ipv6.m3u name=fanmingming-ipv6 weight=8 ipv6
-https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u name=aptv weight=7
+# 11.7k star，2021-03 起每天更新，老牌双栈源
+https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u name=vbskycn weight=9
+# 1.2k star，2025-10 起每日检测更新，央卫齐全
+https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_all_status.m3u8 name=best-fan weight=9
+# 2.2k star，2023-12 起每天多次更新
+https://raw.githubusercontent.com/hujingguang/ChinaIPTV/main/cnTV_AutoUpdate.m3u8 name=hujingguang weight=8
+# 1.7k star，2019-09 起每天自动更新（7 年），纯 IPv4 央卫
+https://raw.githubusercontent.com/BurningC4/Chinese-IPTV/master/TV-IPV4.m3u name=burningc4 weight=8
+# 148k star，2018-11 起每天更新，cn.m3u 为中国频道子集
 https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u name=iptv-org weight=7
-https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u name=yang-1989 weight=7
-https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u name=guovin weight=5
-https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u name=yuechan weight=3
+# 1.1k star，2023-12 起每天更新，DIYP txt
+https://raw.githubusercontent.com/Supprise0901/TVBox_live/main/live.txt name=tvbox-live weight=7 format=txt
+# 3.0k star，2025-02 起每 4 小时聚合更新
+https://raw.githubusercontent.com/zilong7728/Collect-IPTV/refs/heads/main/best_sorted.m3u name=zilong7728 weight=7
+# 9.1k star，2023-11 起每天更新，聚合站（cn.m3u 中国频道）
+https://m3u.ibert.me/cn.m3u name=herberthe weight=7
+# 648 star，2024-11 起每天采集测速，m3u 量大
+https://raw.githubusercontent.com/CCSH/IPTV/refs/heads/main/live.m3u name=ccsh weight=6
+# 538 star，2025-02 起每天更新，IPv4/IPv6 混合
+https://live.zhi35.com/iptv.m3u name=zhi35 weight=6
+# 98 star，2025-03 起每天更新，IPv4 / IPv6 两条
+https://raw.githubusercontent.com/alantang1977/iptv_api/main/output/live_ipv4.m3u name=alantang-ipv4 weight=6
+https://raw.githubusercontent.com/alantang1977/iptv_api/main/output/live_ipv6.m3u name=alantang-ipv6 weight=6 ipv6
+# 317 star，2021-11 起每天更新（5 年），移动线路 IPv4
+https://raw.githubusercontent.com/frankwuzp/iptv-cn/main/tv-ipv4-cmcc.m3u name=frankwuzp weight=6
+# 546 star，2024-03 起每天更新，DIYP txt
+http://kakaxi.indevs.in/iptv.txt name=kakaxi-1 weight=5 format=txt
+# 380 star，2024-09 起每天更新
+https://raw.githubusercontent.com/TianmuTNT/iptv/main/iptv.m3u name=tianmutnt weight=5
+# 428 star，2024-04 起每天更新
+https://raw.githubusercontent.com/skddyj/iptv/main/IPTV.m3u name=skddyj weight=5
+# 106 star，2024-10 起每天更新，量很大（4000+ 条）
+https://raw.githubusercontent.com/jiangnan1224/iptv_ipv4_live/main/live.m3u name=jiangnan1224 weight=4
+# 316 star，2024-10 起每天更新，纯 IPv4 标准 txt
+https://raw.githubusercontent.com/ouomj/my-iptv/main/final_streams.txt name=ouomj weight=4 format=txt
+
+# ==================== 以下旧源更新不稳定，已暂停（恢复时去掉行首 #） ====================
+# suxuang：5.2k star，2024-04 起，但最近更新间隔已拉长到数周（最后 2026-12-10）
+#https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u name=suxuang weight=8
+# Kimentanm/aptv：2026-12-19 后未再更新
+#https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u name=aptv weight=7
+# YanG-1989/m3u：11.5k star，2022-10 起，但 2026-09-18 后停更
+#https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u name=yang-1989 weight=7
+# Guovin/iptv-api：26.8k star，但结果分支 gd 最后更新 2026-08-27
+#https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u name=guovin weight=5
+# YueChan/Live：2026-12-22 后未再更新
+#https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u name=yuechan weight=3
