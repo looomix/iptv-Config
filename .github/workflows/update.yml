@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # 每 24 小时跑一次：UTC 00:30 = 北京时间 08:30
-    - cron: '30 0 * * *'
+    # 每天运行一次：UTC 05:30 = 北京时间 13:30
+    - cron: '30 5 * * *'
   workflow_dispatch:
 
 permissions:
