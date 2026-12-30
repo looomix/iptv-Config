@@ -1,25 +1,108 @@
 # iptv-Config
 
-自用 IPTV 直播源 + EPG 聚合源：采集多个公开上游 → 频道名归一到自有频道主数据 → 去重验活 → 输出 M3U / TXT / XMLTV。上游源清单在同目录的 `feeds.txt`，增删源直接改这个文件。
+自用 IPTV 直播源 + EPG 节目单：聚合多个公开上游，统一频道名、去重验活后生成可直接订阅的 M3U / TXT / XMLTV。每天北京时间 08:30、20:30 自动更新（也可在 Actions 页手动触发）。
 
-## 订阅链接
+上游清单在仓库根目录的 `feeds.txt`，增删上游源直接改这个文件并提交即可。
 
-> 仓库：[looomix/iptv-Config](https://github.com/looomix/iptv-Config)。结果在 `output` 分支，由 GitHub Actions 每天北京时间 08:30 / 20:30 更新（也可在 Actions 页手动触发）。
+## 订阅地址
 
-| 用途 | GitHub Raw | jsDelivr 镜像 | gh-proxy 镜像 |
-| --- | --- | --- | --- |
-| 直播源（每频道最多 3 条线路） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live.m3u` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u` |
-| 直播源（精简版，每频道 1 条最优线路） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/live-lite.m3u` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live-lite.m3u` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live-lite.m3u` |
-| 直播源（DIYP / 百川 txt） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/live.txt` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live.txt` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.txt` |
-| 直播源（IPv6） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/ipv6.m3u` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/ipv6.m3u` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/ipv6.m3u` |
-| EPG 节目单（XMLTV gz，仅含自有频道，今天 + 明天） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/epg.xml.gz` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz` |
-| 生成统计（每频道线路数、延迟、EPG 条数） | `https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json` | `https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/stats.json` | `https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json` |
+每个文件都提供 4 条等价地址，选一条复制到播放器即可：
 
-镜像说明：
+- **jsDelivr**：国内直连速度好，有 CDN 缓存，刚更新完可能要等几分钟到几小时才生效。
+- **gh-proxy / ghproxy.net**：GitHub 加速代理，更新即时。
+- **GitHub Raw**：官方源，更新即时，国内部分网络可能较慢或打不开。
 
-- **GitHub Raw**：官方地址，更新即时，国内部分网络可能慢或不通。
-- **jsDelivr**：`cdn.jsdelivr.net/gh/looomix/iptv-Config@output/<文件名>`，国内较快，但有 CDN 缓存，刚更新完可能要过一阵才生效。
-- **gh-proxy**：在 raw 链接前直接拼 `https://gh-proxy.com/`，更新即时；同用法的还有 `https://ghproxy.net/`（即 `https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/<文件名>`）。以上四种均实测可用。
+---
+
+### 直播源 · 完整版 `live.m3u`
+
+每频道最多 3 条线路（多线路备用），带台标、分组与 EPG 绑定。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live.m3u
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u
+```
+
+### 直播源 · 精简版 `live-lite.m3u`
+
+每频道只保留 1 条最优线路，体积更小，适合弱网或低配设备。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live-lite.m3u
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live-lite.m3u
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/live-lite.m3u
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/live-lite.m3u
+```
+
+### 直播源 · TXT 版 `live.txt`
+
+DIYP / 百川格式，按分组列出 `频道名,播放地址`。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/live.txt
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.txt
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/live.txt
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/live.txt
+```
+
+### 直播源 · IPv6 版 `ipv6.m3u`
+
+只包含 IPv6 线路，播放设备需具备 IPv6 网络。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/ipv6.m3u
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/ipv6.m3u
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/ipv6.m3u
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/ipv6.m3u
+```
+
+### EPG 节目单 `epg.xml.gz`
+
+XMLTV 格式（gzip 压缩），频道 ID 与上面的直播源一一对应，仅含本仓库频道、今天与明天两天的节目。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/epg.xml.gz
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz
+```
+
+### 生成统计 `stats.json`
+
+记录每个上游源是否拉取成功、各频道线路数与延迟、EPG 条数，用于排查问题。
+
+```text
+# jsDelivr
+https://cdn.jsdelivr.net/gh/looomix/iptv-Config@output/stats.json
+# gh-proxy
+https://gh-proxy.com/https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json
+# ghproxy.net
+https://ghproxy.net/https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json
+# GitHub Raw
+https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json
+```
 
 ## 免责声明
 
