@@ -43,7 +43,7 @@ go build -o iptv-hub .
 | --- | --- |
 | `feeds.txt` | 直播上游清单：一行一个源，直接增删行即可增删源；选项 `name=`、`weight=`、`ipv6`、`format=txt`、`ua=`、`encoding=gbk`、`disabled` 都可省略（只有 URL 必填，权重默认 5） |
 | `feeds.json` | 只放 `settings` 全局参数（每频道线路数、EPG 天数等；`probe_*` 仅 `-probe` 时使用） |
-| `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字） |
+| `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字）。当前 549 个频道，按 `group_order` 分 13 个内容分类（央视 / 卫视 / 地方 / 新闻财经 / 体育 / 电影剧场 / 少儿动画 / 纪录科教 / 戏曲音乐 / 综艺娱乐 / 付费数字 / 港澳台 / 国际） |
 | `epg.json` | EPG 上游（`priority` 越大越优先，高优先级填补、低优先级补缺） |
 | `blacklist.txt` | 关键词黑名单，命中频道名或分组即丢弃 |
 | `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 可选探测 / EPG / 输出 |
