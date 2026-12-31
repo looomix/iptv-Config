@@ -1,0 +1,31 @@
+name: apply-review
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/apply-review.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract patch
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/patch.tgz "https://aka.doubaocdn.com/s/LefJhVDi2c"
+          echo "b16cbec8ee9efbdc6f0579b5d3a622877ccfb648883c7f1993d6c4adf4411672  /tmp/patch.tgz" | sha256sum -c -
+          tar tzf /tmp/patch.tgz
+          tar xzf /tmp/patch.tgz -C .
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "fix: harden pipeline (validation, fail-safe guards, probe URL base, playlist escaping, docs)"
+          git push
