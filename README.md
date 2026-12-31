@@ -102,6 +102,12 @@ https://raw.githubusercontent.com/looomix/iptv-Config/output/stats.json
 
 ## 免责声明
 
-本仓库只汇总互联网上已公开的直播源链接与节目单地址，不存储、不录制、不转播任何音视频内容，也不维护任何流媒体服务器。数据来自第三方公开项目，未逐一核实版权归属与稳定性，仅限个人学习、研究与技术测试使用，请于 24 小时内删除，不得用于商业用途。若权利人认为内容不当，请联系删除。使用本仓库任何链接所产生的一切后果由使用者自行承担。
+本项目（`looomix/iptv-Config`）是一个**纯技术性的开源聚合工具**，仅按配置抓取互联网上已公开的直播源清单与 EPG 节目单地址，做频道名归一、去重、排序与格式转换，输出不含任何音视频内容的索引文件。本项目**不提供、不托管、不存储、不缓存、不录制、不转播、不分发**任何音视频流或节目内容，亦不运营任何流媒体服务器；所有链接与节目单数据均来自第三方公开来源，版权归原权利人所有，本项目未逐一核实其版权状态与合法性。
 
-This repository only aggregates publicly available stream URLs and EPG feeds. It does not host, record, or rebroadcast any audio/video content. For personal study and testing only; use at your own risk.
+本项目及全部生成文件按**“现状”（AS IS）**提供，不附带任何明示或默示担保（包括准确性、合法性、可用性、不侵权及不含恶意代码）。使用者仅可为**个人学习、技术研究与播放器测试**之目的使用，**不得用于任何商业用途、公开传播、二次分发、规避技术措施或任何违法活动**，并请于获取后 24 小时内删除相关内容、遵守所在地法律法规及上游项目使用条款；因使用本项目产生的一切风险与法律责任由使用者自行承担。
+
+如权利人认为本项目收录的链接或信息侵犯其合法权益，请通过本仓库 GitHub Issues 提交通知（载明权利人信息、具体链接、权属证明及真实性声明），本项目将及时核查并采取删除、断开或屏蔽等措施。
+
+在适用法律允许的最大范围内，作者及贡献者不对因使用或无法使用本项目产生的任何直接或间接损失承担责任；使用者违反本声明或法律法规的，应自行承担全部责任并赔偿作者因此遭受的损失。本声明不构成法律意见，可能随时更新，以仓库 [`DISCLAIMER.md`](DISCLAIMER.md) 中文全文为准。
+
+This repository is a purely technical aggregator that only indexes publicly available stream URLs and EPG feeds; it does not host, record, or rebroadcast any audio/video content. All data belongs to third-party owners. Provided "AS IS" without warranties of any kind. For personal study and testing only — no commercial use, public performance or redistribution; delete within 24 hours. Rights holders may contact us via GitHub Issues for takedown. To the maximum extent permitted by law, the author assumes no liability for any use of this project. See [`DISCLAIMER.md`](DISCLAIMER.md) for the full disclaimer (Chinese version prevails).
