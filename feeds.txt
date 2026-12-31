@@ -2,10 +2,10 @@
 #
 # 写法：一行一个源，只有 URL 是必填项，其余选项可省略、顺序随意
 #   name=名称      日志与统计里显示的名字（默认从 URL 推导）
-#   weight=权重    越大越优先，默认 5；同频道候选按权重取前 max_candidates_per_channel 条再测速
+#   weight=权重    越大越优先，默认 5；同频道线路按权重取前 max_lines_per_channel 条输出
 #   ipv6           该源全部是 IPv6 线路，结果分流到 ipv6.m3u，不混进主列表
 #   format=txt     源是 DIYP/百川 txt 格式（默认自动识别 m3u / txt）
-#   ua=...         拉取与探测时使用的 User-Agent
+#   ua=...         拉取时使用的 User-Agent
 #   encoding=gbk   源是 GBK 编码（默认自动识别 UTF-8 / GBK）
 #   disabled       暂时停用该源（保留这一行方便恢复）
 #
@@ -13,7 +13,16 @@
 # 示例：https://example.com/live.m3u weight=6 name=example
 # 示例：https://example.com/tv.txt format=txt encoding=gbk ipv6 weight=4
 #
-# ==================== 每日更新 · 长期维护 · 中国大陆为主（20 条） ====================
+# 说明：本工具只做采集、频道名归一、去重与输出，不探测线路是否可播（GitHub Actions 出口在海外，
+# 探测结果不代表国内网络；国内能播的线路可能被误杀），同一频道按上方源的权重顺序取前几条输出。
+
+# ==================== 每日更新 · 长期维护 · 中国大陆为主（23 条） ====================
+
+# 每日更新，DIYP txt，IPv4 / IPv6 两条（iptv6 目前上游只放了占位内容，出现真实 IPv6 线路后自动生效）
+https://live.hacks.tools/tv/iptv4.txt name=hacks-tools-ipv4 weight=7 format=txt
+https://live.hacks.tools/tv/iptv6.txt name=hacks-tools-ipv6 weight=6 format=txt ipv6
+# 每日更新，按国家分组的标准 M3U（中国频道，含 tvg-id 对应 epg.pw）
+https://a.autom3u.com/playlist/country/cn.m3u name=autom3u-cn weight=7
 
 # 29.3k star，2022-11 起每天更新，IPv4 / IPv6 两条（站点有防海外访问，GitHub Actions 出口偶发 503，失败会自动跳过）
 https://live.fanmingming.com/tv/m3u/ipv4.m3u name=fanmingming-ipv4 weight=9

@@ -3,7 +3,7 @@
 ## 工作原理
 
 ```
-feeds.txt ──► 采集 M3U/TXT ──► 频道名归一(channels.json) ──► 去重 ──► 候选筛选
+feeds.txt ──► 采集 M3U/TXT ──► 频道名归一(channels.json) ──► 去重 ──► 按来源权重排序
                                                                       │
 epg.json  ──► 并行拉取 XMLTV ──► 按 display-name 映射到自有频道 ID ──► 裁剪/合并
                                                                       │
@@ -11,7 +11,7 @@ out/live.m3u · live-lite.m3u · live.txt · ipv6.m3u · epg.xml.gz · stats.jso
 ```
 
 - **频道 ID 由自己定义**（`channels.json` 的 `id`）：M3U 的 `tvg-id` 与 EPG 的 `<channel id>` 使用同一个值，全程一致，不沿用上游混乱的 ID 体系。
-- **稳定性记忆**：`state.json` 记录每条 URL 连续探测通过次数，排序时加权，避免每次刷新后线路大洗牌；超过 `state_ttl_hours` 未通过的记录自动清理。
+- **不探测线路**：默认只做采集、归一、去重和输出，不检查线路是否可播——GitHub Actions 出口在海外，探测结果不代表国内网络，容易误杀国内可播的线路。同一频道按 `feeds.txt` 中来源的 `weight`（同权重按收录顺序）取前 `max_lines_per_channel` 条。`-probe` 可手动开启探测，`probe.json`、`state.json` 仅在开启时才有数据。
 - **IPv6 分流**：IPv6 线路单独输出到 `ipv6.m3u`，不混进主列表（原因：移动 IPv6 源在非移动网络下大多不可用）。
 - **EPG 裁剪**：只保留 `epg_days`（默认 2）天、只看自有频道，51zmt 原始 970KB → 输出约 80–120KB（gz）。
 
@@ -22,12 +22,12 @@ out/live.m3u · live-lite.m3u · live.txt · ipv6.m3u · epg.xml.gz · stats.jso
 ```bash
 go test ./...
 go build -o iptv-hub .
-./iptv-hub -config . -out out          # 完整流程，约 1 分钟
+./iptv-hub -config . -out out          # 完整流程，约 30 秒（主要耗时在 EPG）
 ./iptv-hub -config . -out out -no-epg  # 只跑直播源
-./iptv-hub -config . -out out -no-probe # 不探测，仅按来源权重排序（秒出）
+./iptv-hub -config . -out out -probe   # 可选：先探测线路可播性再输出（Actions 默认不开启）
 ```
 
-常用参数：`-config` 配置目录、`-out` 输出目录、`-no-probe`、`-no-epg`。
+常用参数：`-config` 配置目录、`-out` 输出目录、`-probe`（默认关闭）、`-no-epg`。
 
 ## 推送 GitHub 后
 
@@ -42,11 +42,11 @@ go build -o iptv-hub .
 | 文件 | 作用 |
 | --- | --- |
 | `feeds.txt` | 直播上游清单：一行一个源，直接增删行即可增删源；选项 `name=`、`weight=`、`ipv6`、`format=txt`、`ua=`、`encoding=gbk`、`disabled` 都可省略（只有 URL 必填，权重默认 5） |
-| `feeds.json` | 只放 `settings` 全局参数（每频道线路数、并发、超时、EPG 天数等） |
+| `feeds.json` | 只放 `settings` 全局参数（每频道线路数、EPG 天数等；`probe_*` 仅 `-probe` 时使用） |
 | `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字） |
 | `epg.json` | EPG 上游（`priority` 越大越优先，高优先级填补、低优先级补缺） |
 | `blacklist.txt` | 关键词黑名单，命中频道名或分组即丢弃 |
-| `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 探测 / EPG / 输出 |
+| `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 可选探测 / EPG / 输出 |
 | `*_test.go` | 单测：频道名归一、别名冲突、M3U/TXT 解析、GBK 解码、XMLTV 解析与合并、feeds.txt 解析 |
 | `.github/workflows/update.yml` | 定时任务：构建 → 运行 → 推送 `output` 分支 |
 
@@ -65,9 +65,9 @@ https://example.com/v6.m3u name=some-v6 weight=8 ipv6
 
 - **增加**：新起一行写 URL（建议补上 `name=` 方便看日志和 `stats.json`）。
 - **删除**：整行删掉。**临时停用**：行首加 `#`，或行尾加 `disabled`。
-- `weight` 越大越优先：同频道候选先按权重取前 `max_candidates_per_channel` 条，再测速排序。
+- `weight` 越大越优先：同频道线路按来源权重排序，取前 `max_lines_per_channel` 条输出。
 - 标 `ipv6` 的源全部线路进 `ipv6.m3u`，不混进主列表。
-- 推送后 Actions 自动重跑；本机验证：`go test ./... && go build -o iptv-hub . && ./iptv-hub -config . -out out -no-epg -no-probe`（几秒出结果，日志首行会打印 `loaded N upstream feeds from feeds.txt`）。
+- 推送后 Actions 自动重跑；本机验证：`go test ./... && go build -o iptv-hub . && ./iptv-hub -config . -out out -no-epg`（不探测，几十秒出结果，日志首行会打印 `loaded N upstream feeds from feeds.txt`）。
 
 ## 扩展频道
 
@@ -80,7 +80,7 @@ https://example.com/v6.m3u name=some-v6 weight=8 ipv6
 
 ## 排错
 
-- **某上游总是失败**：看 `stats.json` 的 `feeds[].error`；503/超时通常是上游暂时不可用或对海外/国内单边网络限制，直接 `enabled: false` 或等下次运行。
-- **某频道没有线路**：看 `probe.json` 里该频道的每条候选和 `error`（`http 503` 死源、`segment: http 404` 播放列表在但分片没了、`segment is not media` 返回的是网页/广告）。
+- **某上游总是失败**：看 `stats.json` 的 `feeds[].error`；503/超时通常是上游暂时不可用或对海外/国内单边网络限制，直接在该行行首加 `#` 或行尾加 `disabled`，或等下次运行。
+- **某频道没有线路**：看 `stats.json` 里该频道的 `candidates` 是否为 0；为 0 说明上游没有叫这个名字的频道，可用 `unmatched.json` 找到上游写法并补进 `channels.json` 的 `aliases`。
 - **频道没有 EPG**：确认 `stats.json` 的 `epg` 源是否成功、`out/unmatched.json` 无关（EPG 未匹配不会进 unmatched）；用 `epg_name` 补映射后重跑。
 - **播放器里 EPG 不显示**：确认播放器填写了 `epg.xml.gz` 的完整地址（raw 或代理），且 `live.m3u` 的 `tvg-id` 与 EPG `<channel id>` 一致（本工具保证一致）。

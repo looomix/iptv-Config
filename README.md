@@ -27,7 +27,7 @@ https://raw.githubusercontent.com/looomix/iptv-Config/output/live.m3u
 
 ### 直播源 · 精简版 `live-lite.m3u`
 
-每频道只保留 1 条最优线路，体积更小，适合弱网或低配设备。
+每频道只保留排序第 1 的线路，体积更小，适合弱网或低配设备。
 
 ```text
 # jsDelivr
@@ -87,7 +87,7 @@ https://raw.githubusercontent.com/looomix/iptv-Config/output/epg.xml.gz
 
 ### 生成统计 `stats.json`
 
-记录每个上游源是否拉取成功、各频道线路数与延迟、EPG 条数，用于排查问题。
+记录每个上游源是否拉取成功、各频道线路数与 EPG 条数，用于排查问题。
 
 ```text
 # jsDelivr
