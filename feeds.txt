@@ -16,14 +16,12 @@
 # 说明：本工具只做采集、频道名归一、去重与输出，不探测线路是否可播（GitHub Actions 出口在海外，
 # 探测结果不代表国内网络；国内能播的线路可能被误杀），同一频道按上方源的权重顺序取前几条输出。
 
-# ==================== 每日更新 · 长期维护 · 中国大陆为主（21 条） ====================
+# ==================== 每日更新 · 长期维护 · 中国大陆为主（20 条） ====================
 
 # 每日更新，DIYP txt，IPv4 / IPv6 两条（iptv6 目前上游只放了占位内容，出现真实 IPv6 线路后自动生效）
 https://live.hacks.tools/tv/iptv4.txt name=hacks-tools-ipv4 weight=7 format=txt
 https://live.hacks.tools/tv/iptv6.txt name=hacks-tools-ipv6 weight=6 format=txt ipv6
 
-# 29.3k star，2022-11 起每天更新，IPv6（IPv4 线路对海外 404 已删）
-https://live.fanmingming.com/tv/m3u/ipv6.m3u name=fanmingming-ipv6 weight=8 ipv6
 # 11.7k star，2021-03 起每天更新，老牌双栈源
 https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u name=vbskycn weight=9
 # 1.2k star，2025-10 起每日检测更新，央卫齐全
