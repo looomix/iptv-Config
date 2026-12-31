@@ -276,21 +276,26 @@ func writeEPGGzip(path string, channels []Channel, merged map[string][]Programme
 	if err != nil {
 		return 0, 0, err
 	}
-	defer f.Close()
 	zw, err := gzip.NewWriterLevel(f, gzip.BestCompression)
 	if err != nil {
+		f.Close()
+		os.Remove(path)
 		return 0, 0, err
 	}
-	n, err := writeXMLTV(zw, channels, merged)
+	n, werr := writeXMLTV(zw, channels, merged)
+	if cerr := zw.Close(); werr == nil {
+		werr = cerr
+	}
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr != nil {
+		os.Remove(path)
+		return 0, 0, werr
+	}
+	st, err := os.Stat(path)
 	if err != nil {
-		return 0, 0, err
-	}
-	if err := zw.Close(); err != nil {
-		return 0, 0, err
-	}
-	st, err := f.Stat()
-	if err != nil {
-		return n, 0, nil
+		return n, 0, err
 	}
 	return n, st.Size(), nil
 }

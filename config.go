@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -95,24 +96,26 @@ type ChannelsConfig struct {
 	Channels   []Channel `json:"channels"`
 }
 
-func loadJSON(path string, v any) error {
-	b, err := os.ReadFile(path)
+func loadJSON(filename string, v any) error {
+	b, err := os.ReadFile(filename)
 	if err != nil {
 		return err
 	}
+	b = bytes.TrimPrefix(b, []byte("\xef\xbb\xbf"))
 	if err := json.Unmarshal(b, v); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+		return fmt.Errorf("%s: %w", filename, err)
 	}
 	return nil
 }
 
-func loadLines(path string) []string {
-	b, err := os.ReadFile(path)
+func loadLines(filename string) []string {
+	b, err := os.ReadFile(filename)
 	if err != nil {
 		return nil
 	}
+	text := strings.TrimPrefix(string(b), "\ufeff")
 	var out []string
-	for _, line := range strings.Split(string(b), "\n") {
+	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -123,19 +126,92 @@ func loadLines(path string) []string {
 }
 
 // loadFeeds fills fc.Feeds from feeds.txt (preferred) or falls back to the feeds array in feeds.json.
-func loadFeeds(dir string, fc *FeedsConfig) error {
+// It returns the name of the source that was used, for logging.
+func loadFeeds(dir string, fc *FeedsConfig) string {
 	b, err := os.ReadFile(filepath.Join(dir, "feeds.txt"))
 	if err != nil {
-		return nil // no feeds.txt: keep feeds.json feeds
+		return "feeds.json" // no feeds.txt: keep feeds.json feeds
 	}
 	fc.Feeds = parseFeedLines(string(b))
+	return "feeds.txt"
+}
+
+// validateChannels checks master data integrity so mistakes fail the run instead of silently
+// dropping or mis-mapping channels.
+func validateChannels(cfg ChannelsConfig) error {
+	if len(cfg.Channels) == 0 {
+		return fmt.Errorf("no channels defined")
+	}
+	groupSet := make(map[string]bool, len(cfg.GroupOrder))
+	for _, g := range cfg.GroupOrder {
+		if g != "" {
+			groupSet[g] = true
+		}
+	}
+	seenID := make(map[string]bool, len(cfg.Channels))
+	owner := make(map[string]string)
+	for _, ch := range cfg.Channels {
+		switch {
+		case ch.ID == "":
+			return fmt.Errorf("channel with empty id (name=%q)", ch.Name)
+		case ch.Name == "":
+			return fmt.Errorf("channel %q has empty name", ch.ID)
+		case ch.Group == "":
+			return fmt.Errorf("channel %q has empty group", ch.ID)
+		}
+		if seenID[ch.ID] {
+			return fmt.Errorf("duplicate channel id %q", ch.ID)
+		}
+		seenID[ch.ID] = true
+		if len(cfg.GroupOrder) > 0 && !groupSet[ch.Group] {
+			return fmt.Errorf("channel %q uses group %q which is missing from group_order", ch.ID, ch.Group)
+		}
+		names := append([]string{ch.ID, ch.Name, ch.EPGName}, ch.Aliases...)
+		for _, name := range names {
+			k := NormalizeKey(name)
+			if k == "" {
+				continue
+			}
+			if prev, ok := owner[k]; ok && prev != ch.ID {
+				return fmt.Errorf("channel %q name/alias %q collides with channel %q", ch.ID, name, prev)
+			}
+			owner[k] = ch.ID
+		}
+	}
 	return nil
+}
+
+// splitFeedTokens splits a feeds.txt line on whitespace, keeping double-quoted values intact.
+// Example: ua="Mozilla/5.0 (Windows NT 10.0)" stays one token (without the quotes).
+func splitFeedTokens(line string) []string {
+	var out []string
+	var b strings.Builder
+	inQuote := false
+	for _, r := range line {
+		switch {
+		case r == '"':
+			inQuote = !inQuote
+		case (r == ' ' || r == '\t') && !inQuote:
+			if b.Len() > 0 {
+				out = append(out, b.String())
+				b.Reset()
+			}
+		default:
+			b.WriteRune(r)
+		}
+	}
+	if b.Len() > 0 {
+		out = append(out, b.String())
+	}
+	return out
 }
 
 // parseFeedLines parses feeds.txt. One upstream per line; blank lines and lines starting with "#" are ignored.
 // Syntax: URL [name=NAME] [weight=N] [ipv6] [format=m3u|txt] [ua=UA] [encoding=gbk] [disabled]
 // Only the URL is required; weight defaults to 5, format is sniffed, and token order is free.
+// Values containing spaces (typically ua=) can be wrapped in double quotes: ua="Mozilla/5.0 ...".
 func parseFeedLines(text string) []Feed {
+	text = strings.TrimPrefix(text, "\ufeff")
 	var out []Feed
 	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimSpace(strings.TrimSuffix(raw, "\r"))
@@ -143,7 +219,7 @@ func parseFeedLines(text string) []Feed {
 			continue
 		}
 		f := Feed{Weight: 5, Enabled: true}
-		for _, tok := range strings.Fields(line) {
+		for _, tok := range splitFeedTokens(line) {
 			lower := strings.ToLower(tok)
 			switch {
 			case f.URL == "" && (strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")):

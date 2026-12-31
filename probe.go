@@ -99,16 +99,13 @@ func fetchLimited(ctx context.Context, client *http.Client, rawurl, ua, referer 
 	return buf, first.Sub(start), time.Since(start), resp.StatusCode, nil
 }
 
+// firstSegmentURI returns the first non-comment, non-empty line of a media playlist.
 func firstSegmentURI(playlist string) string {
 	for _, raw := range strings.Split(playlist, "\n") {
 		line := strings.TrimSpace(strings.TrimSuffix(raw, "\r"))
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		if strings.HasPrefix(line, "http://") || strings.HasPrefix(line, "https://") || strings.HasPrefix(line, "/") || strings.HasSuffix(line, ".ts") || strings.HasSuffix(line, ".m4s") || strings.Contains(line, "?") || strings.Contains(line, ".") {
+		if line != "" && !strings.HasPrefix(line, "#") {
 			return line
 		}
-		return line
 	}
 	return ""
 }
@@ -171,6 +168,7 @@ func Probe(ctx context.Context, client *http.Client, rawurl, ua, referer string,
 	trimmed := bytes.TrimLeft(bytes.TrimPrefix(body, []byte("\xef\xbb\xbf")), " \t\r\n")
 	if bytes.HasPrefix(trimmed, []byte("#EXTM3U")) {
 		res.Kind = "hls"
+		base := rawurl
 		playlist := string(body)
 		if idx := strings.Index(playlist, "#EXT-X-STREAM-INF"); idx >= 0 {
 			// master playlist: pick the variant with the highest resolution
@@ -204,12 +202,13 @@ func Probe(ctx context.Context, client *http.Client, rawurl, ua, referer string,
 			if bestH > 0 {
 				res.Height = bestH
 			}
-			variant := resolveURL(rawurl, bestURI)
+			variant := resolveURL(base, bestURI)
 			body2, ttfb2, elapsed2, _, verr := fetchLimited(ctx, client, variant, ua, referer, 256*1024)
 			if verr != nil {
 				res.Err = "variant: " + verr.Error()
 				return res
 			}
+			base = variant
 			res.TTFBMs = int(ttfb2.Milliseconds())
 			elapsed = elapsed2
 			body = body2
@@ -220,7 +219,7 @@ func Probe(ctx context.Context, client *http.Client, rawurl, ua, referer string,
 			res.Err = "no segment in playlist"
 			return res
 		}
-		segURL := resolveURL(rawurl, seg)
+		segURL := resolveURL(base, seg)
 		segBody, segTTFB, segElapsed, _, serr := fetchLimited(ctx, client, segURL, ua, referer, 64*1024)
 		if serr != nil {
 			res.Err = "segment: " + serr.Error()

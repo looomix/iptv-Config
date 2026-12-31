@@ -1,6 +1,10 @@
 package main
 
 import (
+	"compress/gzip"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -68,6 +72,41 @@ func TestMergeEPG(t *testing.T) {
 	}
 	if ps[0].Title != "新闻联播" || ps[1].Title != "焦点访谈-low" {
 		t.Errorf("titles = %q, %q", ps[0].Title, ps[1].Title)
+	}
+}
+
+func TestWriteEPGGzip(t *testing.T) {
+	base := time.Date(2026, 12, 30, 0, 0, 0, 0, cst)
+	ch := []Channel{{ID: "CCTV1", Name: "CCTV-1 综合"}}
+	merged := map[string][]Programme{"CCTV1": {{
+		ChannelID: "CCTV1", Start: base.Add(19 * time.Hour), Stop: base.Add(19*time.Hour + 30*time.Minute), Title: "新闻联播 & <测试>",
+	}}}
+	path := filepath.Join(t.TempDir(), "epg.xml.gz")
+	n, size, err := writeEPGGzip(path, ch, merged)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 || size <= 0 {
+		t.Fatalf("n=%d size=%d", n, size)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	zr, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xml := string(out)
+	for _, want := range []string{`<channel id="CCTV1">`, `channel="CCTV1"`, `start="20261230190000 +0800"`, `新闻联播 &amp; &lt;测试&gt;`} {
+		if !strings.Contains(xml, want) {
+			t.Errorf("EPG output missing %q", want)
+		}
 	}
 }
 

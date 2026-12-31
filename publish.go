@@ -65,6 +65,7 @@ type ProbeReport struct {
 	TTFBMs    int    `json:"ttfb_ms,omitempty"`
 	SpeedKBps int    `json:"speed_kbps,omitempty"`
 	Height    int    `json:"height,omitempty"`
+	Kind      string `json:"kind,omitempty"`
 	Error     string `json:"error,omitempty"`
 }
 
@@ -97,16 +98,38 @@ func escAttr(s string) string {
 	return s
 }
 
+// oneLine flattens newlines so a single channel name can never split a playlist line.
+func oneLine(s string) string {
+	s = strings.ReplaceAll(s, "\r", " ")
+	s = strings.ReplaceAll(s, "\n", " ")
+	return strings.TrimSpace(s)
+}
+
+// txtSafeName keeps a DIYP line intact: the channel name is the part before the first comma.
+func txtSafeName(s string) string {
+	s = oneLine(s)
+	s = strings.ReplaceAll(s, ",", "，")
+	if s == "" {
+		s = "未命名频道"
+	}
+	return s
+}
+
 // writeM3U writes a playlist with tvg-id/tvg-name/tvg-logo/group-title attributes.
 func writeM3U(path string, channels []Channel, lines map[string][]*Stream, epgURL string) (int, error) {
 	var b strings.Builder
 	if epgURL != "" {
-		fmt.Fprintf(&b, "#EXTM3U x-tvg-url=\"%s\" url-tvg=\"%s\"\n", epgURL, epgURL)
+		epg := escAttr(epgURL)
+		fmt.Fprintf(&b, "#EXTM3U x-tvg-url=\"%s\" url-tvg=\"%s\"\n", epg, epg)
 	} else {
 		b.WriteString("#EXTM3U\n")
 	}
 	count := 0
 	for _, ch := range channels {
+		display := oneLine(ch.Name)
+		if display == "" {
+			display = ch.ID
+		}
 		for _, s := range lines[ch.ID] {
 			attrs := fmt.Sprintf(`tvg-id="%s" tvg-name="%s" tvg-logo="%s" group-title="%s"`,
 				escAttr(ch.ID), escAttr(ch.Name), escAttr(ch.Logo), escAttr(ch.Group))
@@ -116,7 +139,7 @@ func writeM3U(path string, channels []Channel, lines map[string][]*Stream, epgUR
 			if s.Referer != "" {
 				attrs += fmt.Sprintf(` http-referrer="%s"`, escAttr(s.Referer))
 			}
-			fmt.Fprintf(&b, "#EXTINF:-1 %s,%s\n%s\n", attrs, ch.Name, s.URL)
+			fmt.Fprintf(&b, "#EXTINF:-1 %s,%s\n%s\n", attrs, display, s.URL)
 			count++
 		}
 	}
@@ -135,10 +158,10 @@ func writeTXT(path string, groups []string, channels []Channel, lines map[string
 			}
 			for _, s := range lines[ch.ID] {
 				if !wroteGroup {
-					fmt.Fprintf(&b, "%s,#genre#\n", g)
+					fmt.Fprintf(&b, "%s,#genre#\n", txtSafeName(g))
 					wroteGroup = true
 				}
-				fmt.Fprintf(&b, "%s,%s\n", ch.Name, s.URL)
+				fmt.Fprintf(&b, "%s,%s\n", txtSafeName(ch.Name), s.URL)
 				count++
 			}
 		}

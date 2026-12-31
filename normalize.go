@@ -82,20 +82,17 @@ func stripQualityOnce(cur string) string {
 
 // Normalizer maps raw names (upstream names, EPG display-names) to canonical channel IDs.
 type Normalizer struct {
-	alias   map[string]string
-	byID    map[string]Channel
-	order   []string
-	groupIx map[string]int
+	alias      map[string]string
+	byID       map[string]Channel
+	order      []string
+	groupOrder []string
 }
 
 func NewNormalizer(cfg ChannelsConfig) *Normalizer {
 	n := &Normalizer{
-		alias:   map[string]string{},
-		byID:    map[string]Channel{},
-		groupIx: map[string]int{},
-	}
-	for i, g := range cfg.GroupOrder {
-		n.groupIx[g] = i
+		alias:      map[string]string{},
+		byID:       map[string]Channel{},
+		groupOrder: append([]string(nil), cfg.GroupOrder...),
 	}
 	for _, ch := range cfg.Channels {
 		n.byID[ch.ID] = ch
@@ -114,15 +111,22 @@ func NewNormalizer(cfg ChannelsConfig) *Normalizer {
 	return n
 }
 
+// Groups returns channel groups in channels.json group_order; any group used by a channel
+// but missing from group_order is appended in first-appearance order.
 func (n *Normalizer) Groups() []string {
 	var out []string
 	seen := map[string]bool{}
-	for _, id := range n.order {
-		g := n.byID[id].Group
-		if !seen[g] {
+	add := func(g string) {
+		if g != "" && !seen[g] {
 			seen[g] = true
 			out = append(out, g)
 		}
+	}
+	for _, g := range n.groupOrder {
+		add(g)
+	}
+	for _, id := range n.order {
+		add(n.byID[id].Group)
 	}
 	return out
 }
@@ -146,7 +150,7 @@ func (n *Normalizer) ResolveName(raw string) (string, bool) {
 		return id, true
 	}
 	cur := k
-	for i := 0; i < 4; i++ {
+	for {
 		next := stripQualityOnce(cur)
 		if next == cur {
 			break

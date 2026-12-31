@@ -18,11 +18,30 @@ func TestParseM3U(t *testing.T) {
 	if len(es) != 2 {
 		t.Fatalf("got %d entries: %+v", len(es), es)
 	}
-	if es[0].Name != "CCTV-1 综合" || es[0].TvgID != "CCTV1" || es[0].UA != "MyUA" || es[0].Group != "央视,高清" {
+	if es[0].Name != "CCTV-1 综合" || es[0].Logo != "http://x/1.png" || es[0].UA != "MyUA" || es[0].Group != "央视,高清" {
 		t.Errorf("entry0 = %+v", es[0])
 	}
 	if es[1].URL != "rtp://239.1.1.1:5000" || es[1].Group != "卫视" {
 		t.Errorf("entry1 = %+v", es[1])
+	}
+}
+
+func TestParseM3ULowercaseExtinf(t *testing.T) {
+	src := "#extm3u\n#extinf:-1 tvg-id=\"CCTV1\" group-title=\"央视\",CCTV-1 综合\nhttp://example.com/1.m3u8\n"
+	es := ParseM3U(src)
+	if len(es) != 1 {
+		t.Fatalf("got %d entries: %+v", len(es), es)
+	}
+	if es[0].Name != "CCTV-1 综合" || es[0].Group != "央视" {
+		t.Errorf("entry = %+v", es[0])
+	}
+}
+
+func TestParseM3UTvgNameFallback(t *testing.T) {
+	src := "#EXTM3U\n#EXTINF:-1 tvg-name=\"CCTV-1 综合\" tvg-id=\"CCTV1\",\nhttp://example.com/1.m3u8\n"
+	es := ParseM3U(src)
+	if len(es) != 1 || es[0].Name != "CCTV-1 综合" {
+		t.Fatalf("entries = %+v", es)
 	}
 }
 

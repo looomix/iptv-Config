@@ -5,7 +5,7 @@
 #   weight=权重    越大越优先，默认 5；同频道线路按权重取前 max_lines_per_channel 条输出
 #   ipv6           该源全部是 IPv6 线路，结果分流到 ipv6.m3u，不混进主列表
 #   format=txt     源是 DIYP/百川 txt 格式（默认自动识别 m3u / txt）
-#   ua=...         拉取时使用的 User-Agent
+#   ua="..."       拉取时使用的 User-Agent（值里有空格时用双引号包起来）
 #   encoding=gbk   源是 GBK 编码（默认自动识别 UTF-8 / GBK）
 #   disabled       暂时停用该源（保留这一行方便恢复）
 #

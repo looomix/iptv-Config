@@ -11,9 +11,10 @@ out/live.m3u · live-lite.m3u · live.txt · ipv6.m3u · epg.xml.gz · stats.jso
 ```
 
 - **频道 ID 由自己定义**（`channels.json` 的 `id`）：M3U 的 `tvg-id` 与 EPG 的 `<channel id>` 使用同一个值，全程一致，不沿用上游混乱的 ID 体系。
-- **不探测线路**：默认只做采集、归一、去重和输出，不检查线路是否可播——GitHub Actions 出口在海外，探测结果不代表国内网络，容易误杀国内可播的线路。同一频道按 `feeds.txt` 中来源的 `weight`（同权重按收录顺序）取前 `max_lines_per_channel` 条。`-probe` 可手动开启探测，`probe.json`、`state.json` 仅在开启时才有数据。
+- **不探测线路**：默认只做采集、归一、去重和输出，不检查线路是否可播——GitHub Actions 出口在海外，探测结果不代表国内网络，容易误杀国内可播的线路。同一频道按 `feeds.txt` 中来源的 `weight`（同权重按收录顺序）排序，主列表与 IPv6 列表各取前 `max_lines_per_channel` 条。`-probe` 可手动开启探测，`probe.json`、`state.json` 仅在开启时才有数据。
 - **IPv6 分流**：IPv6 线路单独输出到 `ipv6.m3u`，不混进主列表（原因：移动 IPv6 源在非移动网络下大多不可用）。
-- **EPG 裁剪**：只保留 `epg_days`（默认 2）天、只看自有频道，51zmt 原始 970KB → 输出约 80–120KB（gz）。
+- **EPG 裁剪**：只保留 `epg_days`（默认 2）天、只看自有频道，按 `priority` 合并后输出 gzip 压缩的 `epg.xml.gz`，体积显著小于源站原始 XMLTV。
+- **失败保护**：若某次运行主列表 0 条线路、所有 EPG 源失败或合并后 0 条节目，程序会以非零状态退出，Actions 不会把空结果覆盖到 `output` 分支，保留上一次可用订阅。
 
 ## 本地运行
 
@@ -41,13 +42,13 @@ go build -o iptv-hub .
 
 | 文件 | 作用 |
 | --- | --- |
-| `feeds.txt` | 直播上游清单：一行一个源，直接增删行即可增删源；选项 `name=`、`weight=`、`ipv6`、`format=txt`、`ua=`、`encoding=gbk`、`disabled` 都可省略（只有 URL 必填，权重默认 5） |
+| `feeds.txt` | 直播上游清单：一行一个源，直接增删行即可增删源；选项 `name=`、`weight=`、`ipv6`、`format=txt`、`ua=`、`encoding=gbk`、`disabled` 都可省略（只有 URL 必填，权重默认 5；`ua=` 值含空格时写成 `ua="Mozilla/5.0 ..."`） |
 | `feeds.json` | 只放 `settings` 全局参数（每频道线路数、EPG 天数等；`probe_*` 仅 `-probe` 时使用） |
 | `channels.json` | 频道主数据：`id`、`name`（展示名）、`group`、`aliases`（别名）、`logo`、`epg_name`（EPG 里的额外名字）。当前 549 个频道，按 `group_order` 分 13 个内容分类（央视 / 卫视 / 地方 / 新闻财经 / 体育 / 电影剧场 / 少儿动画 / 纪录科教 / 戏曲音乐 / 综艺娱乐 / 付费数字 / 港澳台 / 国际） |
 | `epg.json` | EPG 上游（`priority` 越大越优先，高优先级填补、低优先级补缺） |
 | `blacklist.txt` | 关键词黑名单，命中频道名或分组即丢弃 |
 | `main.go` ~ `publish.go` | 主流程 / 配置 / 归一化 / 解析 / 可选探测 / EPG / 输出 |
-| `*_test.go` | 单测：频道名归一、别名冲突、M3U/TXT 解析、GBK 解码、XMLTV 解析与合并、feeds.txt 解析 |
+| `*_test.go` | 单测：频道名归一、别名冲突、`channels.json` 校验、M3U/TXT 解析、GBK 解码、XMLTV 解析/合并/输出、feeds.txt 解析、可选探测、M3U/TXT 输出 |
 | `.github/workflows/update.yml` | 定时任务：构建 → 运行 → 推送 `output` 分支 |
 
 ## 增删上游源（feeds.txt）

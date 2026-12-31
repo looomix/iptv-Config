@@ -14,12 +14,9 @@ type RawEntry struct {
 	Name     string
 	URL      string
 	Group    string
-	TvgID    string
 	Logo     string
 	UA       string
 	Referer  string
-	Feed     string
-	Weight   int
 	FeedIPv6 bool
 }
 
@@ -67,7 +64,13 @@ func isHTTPURL(u string) bool {
 // parseExtinf splits an #EXTINF line into attributes and the display name.
 // The comma separator is searched outside double quotes because some attributes embed commas.
 func parseExtinf(line string) (map[string]string, string) {
-	body := strings.TrimSpace(strings.TrimPrefix(line, "#EXTINF:"))
+	body := line
+	if colon := strings.IndexByte(body, ':'); colon >= 0 {
+		body = body[colon+1:]
+	} else {
+		body = ""
+	}
+	body = strings.TrimSpace(body)
 	inQ := false
 	idx := -1
 	for i, r := range body {
@@ -109,10 +112,12 @@ func ParseM3U(text string) []RawEntry {
 		case strings.HasPrefix(up, "#EXTINF"):
 			flush()
 			attrs, name := parseExtinf(line)
+			if name == "" {
+				name = attrs["tvg-name"]
+			}
 			pending = &RawEntry{
 				Name:    name,
 				Group:   attrs["group-title"],
-				TvgID:   attrs["tvg-id"],
 				Logo:    attrs["tvg-logo"],
 				UA:      attrs["http-user-agent"],
 				Referer: attrs["http-referrer"],
@@ -186,9 +191,4 @@ func isIPv6URL(u string) bool {
 		rest = rest[:j]
 	}
 	return strings.HasPrefix(rest, "[")
-}
-
-func canonicalURL(u string) string {
-	u = strings.TrimSpace(u)
-	return u
 }

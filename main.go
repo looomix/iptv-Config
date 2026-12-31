@@ -15,18 +15,21 @@ import (
 	"time"
 )
 
-func feedSourceName(dir string) string {
-	if _, err := os.Stat(filepath.Join(dir, "feeds.txt")); err == nil {
-		return "feeds.txt"
-	}
-	return "feeds.json"
-}
-
 type feedResult struct {
 	feed    Feed
 	entries []RawEntry
 	bytes   int
 	err     error
+}
+
+func countOKFeeds(stats []FeedStat) int {
+	n := 0
+	for _, f := range stats {
+		if f.OK {
+			n++
+		}
+	}
+	return n
 }
 
 func scoreStream(s *Stream, st *State) float64 {
@@ -79,14 +82,15 @@ func main() {
 	if err := loadJSON(filepath.Join(*cfgDir, "feeds.json"), &fc); err != nil {
 		log.Fatalf("load feeds.json: %v", err)
 	}
-	if err := loadFeeds(*cfgDir, &fc); err != nil {
-		log.Fatalf("load feeds.txt: %v", err)
-	}
-	log.Printf("loaded %d upstream feeds from %s", len(fc.Feeds), feedSourceName(*cfgDir))
+	feedSource := loadFeeds(*cfgDir, &fc)
+	log.Printf("loaded %d upstream feeds from %s", len(fc.Feeds), feedSource)
 	fc.Settings = fc.Settings.withDefaults()
 	var cc ChannelsConfig
 	if err := loadJSON(filepath.Join(*cfgDir, "channels.json"), &cc); err != nil {
 		log.Fatalf("load channels.json: %v", err)
+	}
+	if err := validateChannels(cc); err != nil {
+		log.Fatalf("channels.json: %v", err)
 	}
 	var ec EPGConfig
 	if err := loadJSON(filepath.Join(*cfgDir, "epg.json"), &ec); err != nil {
@@ -129,8 +133,6 @@ func main() {
 				entries = ParseM3U(text)
 			}
 			for j := range entries {
-				entries[j].Feed = f.Name
-				entries[j].Weight = f.Weight
 				entries[j].FeedIPv6 = f.IPv6
 			}
 			results[i] = feedResult{feed: f, bytes: len(body), entries: entries}
@@ -175,7 +177,7 @@ func main() {
 				skippedNonHTTP++
 				continue
 			}
-			k := ch.ID + "\x00" + canonicalURL(u)
+			k := ch.ID + "\x00" + u
 			if seen[k] {
 				continue
 			}
@@ -218,12 +220,8 @@ func main() {
 	maxCand := fc.Settings.MaxCandidatesPerChannel
 	var targets []*Stream
 	for _, list := range streams {
-		sort.SliceStable(list, func(i, j int) bool {
-			if list[i].Weight != list[j].Weight {
-				return list[i].Weight > list[j].Weight
-			}
-			return len(list[i].URL) < len(list[j].URL)
-		})
+		// Stable sort: equal weights keep feeds.txt order, then playlist order.
+		sort.SliceStable(list, func(i, j int) bool { return list[i].Weight > list[j].Weight })
 		n := 0
 		for _, s := range list {
 			if n >= maxCand {
@@ -341,14 +339,18 @@ func main() {
 		if cs.Lines > 0 {
 			totals.ChannelsWithLines++
 			totals.LinesMain += cs.Lines
-			totals.LinesIPv6 += cs.LinesIPv6
 			best := mainLines[ch.ID][0]
 			cs.BestTTFBMs = best.Probe.TTFBMs
 			cs.BestHeight = best.Probe.Height
-		} else {
-			totals.LinesIPv6 += cs.LinesIPv6
 		}
+		totals.LinesIPv6 += cs.LinesIPv6
 		chStats = append(chStats, cs)
+	}
+	// Never publish empty playlists over a previously good output branch: if every main line
+	// vanished (all feeds failed, or a parser/regression bug), fail the run so Actions stops here.
+	if totals.LinesMain == 0 {
+		log.Fatalf("no main playlist lines generated (feeds ok: %d/%d) — refusing to overwrite outputs",
+			countOKFeeds(feedStats), len(feedStats))
 	}
 
 	// ---------- 5. EPG ----------
@@ -421,13 +423,19 @@ func main() {
 			}
 			epgStats = append(epgStats, st)
 		}
+		if len(sources) == 0 {
+			log.Fatalf("all EPG sources failed (%d configured) — refusing to overwrite epg.xml.gz", len(srcs))
+		}
 		winStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, cst)
 		winEnd := winStart.AddDate(0, 0, fc.Settings.EPGDays)
 		merged = MergeEPG(cc.Channels, sources, winStart, winEnd)
 		var werr error
 		epgProgTotal, _, werr = writeEPGGzip(filepath.Join(*outDir, "epg.xml.gz"), cc.Channels, merged)
 		if werr != nil {
-			log.Printf("write epg.xml.gz: %v", werr)
+			log.Fatalf("write epg.xml.gz: %v", werr)
+		}
+		if epgProgTotal == 0 {
+			log.Fatalf("EPG merge produced 0 programmes from %d source(s) — refusing to overwrite epg.xml.gz", len(sources))
 		}
 		for i := range chStats {
 			n := len(merged[chStats[i].ID])
@@ -470,7 +478,7 @@ func main() {
 			}
 			report = append(report, ProbeReport{
 				ChannelID: s.ChannelID, URL: s.URL, Feed: s.Feed, Probed: s.Probed, OK: s.Probe.OK,
-				TTFBMs: s.Probe.TTFBMs, SpeedKBps: s.Probe.SpeedKBps, Height: s.Probe.Height, Error: s.Probe.Err,
+				TTFBMs: s.Probe.TTFBMs, SpeedKBps: s.Probe.SpeedKBps, Height: s.Probe.Height, Kind: s.Probe.Kind, Error: s.Probe.Err,
 			})
 		}
 	}
@@ -481,7 +489,7 @@ func main() {
 		return report[i].URL < report[j].URL
 	})
 	if err := writeJSONFile(filepath.Join(*outDir, "probe.json"), report); err != nil {
-		log.Printf("write probe.json: %v", err)
+		log.Fatalf("write probe.json: %v", err)
 	}
 	if err := writeJSONFile(filepath.Join(*outDir, "stats.json"), Stats{
 		GeneratedAt: now.Format(time.RFC3339),
@@ -490,13 +498,13 @@ func main() {
 		Totals:      totals,
 		Channels:    chStats,
 	}); err != nil {
-		log.Printf("write stats.json: %v", err)
+		log.Fatalf("write stats.json: %v", err)
 	}
 	if err := writeJSONFile(filepath.Join(*outDir, "unmatched.json"), unmatched); err != nil {
-		log.Printf("write unmatched.json: %v", err)
+		log.Fatalf("write unmatched.json: %v", err)
 	}
 	if err := state.Save(filepath.Join(*outDir, "state.json"), now); err != nil {
-		log.Printf("write state.json: %v", err)
+		log.Fatalf("write state.json: %v", err)
 	}
 	log.Printf("done in %s | channels %d/%d, main lines %d, ipv6 lines %d, epg programmes %d, epg channels %d, unmatched %d, blacklist %d, non-http %d, polluted %d",
 		time.Since(started).Round(time.Second), totals.ChannelsWithLines, totals.ChannelsConfigured,

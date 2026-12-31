@@ -47,6 +47,35 @@ func TestResolveNames(t *testing.T) {
 	}
 }
 
+func TestResolveNameDeepSuffixes(t *testing.T) {
+	n := loadTestNormalizer(t)
+	// More than four stacked quality suffixes used to stop stripping too early.
+	if got, ok := n.ResolveName("湖南卫视高清HD4K超清FHD"); !ok || got != "湖南卫视" {
+		t.Errorf("deep suffix = %q, %v; want 湖南卫视", got, ok)
+	}
+}
+
+func TestGroupsOrder(t *testing.T) {
+	cfg := ChannelsConfig{
+		GroupOrder: []string{"g2", "g1"},
+		Channels: []Channel{
+			{ID: "A", Name: "甲", Group: "g1"},
+			{ID: "B", Name: "乙", Group: "g2"},
+			{ID: "C", Name: "丙", Group: "g3"},
+		},
+	}
+	got := NewNormalizer(cfg).Groups()
+	want := []string{"g2", "g1", "g3"}
+	if len(got) != len(want) {
+		t.Fatalf("Groups() = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Groups() = %v, want %v", got, want)
+		}
+	}
+}
+
 func TestNoAliasCollision(t *testing.T) {
 	var cc ChannelsConfig
 	if err := loadJSON("channels.json", &cc); err != nil {
