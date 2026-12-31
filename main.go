@@ -66,7 +66,9 @@ func scoreStream(s *Stream, st *State) float64 {
 func main() {
 	cfgDir := flag.String("config", ".", "directory with feeds.json, channels.json, epg.json, blacklist.txt")
 	outDir := flag.String("out", "out", "output directory")
-	noProbe := flag.Bool("no-probe", false, "skip stream probing (keep all candidates ranked by source weight)")
+	// Probing is opt-in only: GitHub Actions runners are overseas and can't judge CN-only streams,
+	// so by default the tool just collects, dedupes and publishes by source weight.
+	probe := flag.Bool("probe", false, "probe stream URLs for liveness before publishing (off by default)")
 	noEPG := flag.Bool("no-epg", false, "skip EPG generation")
 	flag.Parse()
 	log.SetFlags(log.Ltime)
@@ -212,7 +214,7 @@ func main() {
 		streams[cid] = kept
 	}
 
-	// ---------- 3. candidates + probe ----------
+	// ---------- 3. candidates (+ optional probe) ----------
 	maxCand := fc.Settings.MaxCandidatesPerChannel
 	var targets []*Stream
 	for _, list := range streams {
@@ -232,10 +234,15 @@ func main() {
 		}
 	}
 	state := loadState(filepath.Join(*outDir, "state.json"), fc.Settings.StateTTLHours)
-	if *noProbe {
-		for _, s := range targets {
-			s.Probe = ProbeResult{OK: true}
+	if !*probe {
+		total := 0
+		for _, list := range streams {
+			for _, s := range list {
+				s.Probe = ProbeResult{OK: true}
+				total++
+			}
 		}
+		log.Printf("probing disabled: keeping all %d deduped candidates ranked by source weight", total)
 	} else {
 		log.Printf("probing %d candidates (concurrency %d, timeout %dms)", len(targets), fc.Settings.ProbeConcurrency, fc.Settings.ProbeTimeoutMs)
 		pclient := newHTTPClient(time.Duration(fc.Settings.ProbeTimeoutMs)*time.Millisecond + 3*time.Second)
@@ -305,12 +312,16 @@ func main() {
 			if s.Probed {
 				cs.Probed++
 				totals.Probed++
+				if s.Probe.OK {
+					cs.OK++
+					totals.ProbeOK++
+				}
 			}
 			if s.Probe.OK {
-				cs.OK++
-				totals.ProbeOK++
 				if s.Probed {
 					s.Score = scoreStream(s, state)
+				} else {
+					s.Score = float64(s.Weight)
 				}
 				oks = append(oks, s)
 			}
@@ -451,10 +462,10 @@ func main() {
 	if _, err := writeM3U(filepath.Join(*outDir, "ipv6.m3u"), cc.Channels, ipv6Lines, epgURL); err != nil {
 		log.Fatalf("write ipv6.m3u: %v", err)
 	}
-	var report []ProbeReport
+	report := []ProbeReport{}
 	for _, list := range streams {
 		for _, s := range list {
-			if !s.Probed && !s.Probe.OK {
+			if !s.Probed {
 				continue
 			}
 			report = append(report, ProbeReport{
